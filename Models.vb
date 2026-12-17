@@ -34,8 +34,8 @@ Public Class PolicyConfig
     Public Property Chrome As Boolean
     Public Property Edge As Boolean
     Public Property Rules As New List(Of AppRule)
-    Public Property AllowDhcp As Boolean
-    Public Property AllowDns As Boolean
+    Public Property AllowDhcp As Boolean = True
+    Public Property AllowDns As Boolean = True
     Public Property RuleNames As New List(Of String)
 End Class
 
