@@ -13,25 +13,12 @@ jobs:
 
     steps:
       - name: Download source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-
-      - name: Check recovery file
-        shell: pwsh
-        run: |
-          if (!(Test-Path "../Restore-Original.cmd")) {
-            Write-Host "::warning::Recovery script missing. Test build only."
-            [xml]$project = Get-Content NetGuard.vbproj -Raw
-            $nodes = $project.SelectNodes("//None[@Link='Restore-Original.cmd']")
-            foreach ($node in $nodes) {
-              $node.ParentNode.RemoveChild($node) | Out-Null
-            }
-            $project.Save("$PWD/NetGuard.vbproj")
-          }
 
       - name: Publish NetGuard
         run: >
@@ -41,8 +28,14 @@ jobs:
           --self-contained true
           -o ./publish
 
+      - name: Verify published files
+        run: |
+          foreach ($file in 'NetGuard.exe', 'FirewallEngine.ps1', 'Restore-Original.cmd') {
+            if (!(Test-Path "publish/$file" -PathType Leaf)) { throw "Missing $file" }
+          }
+
       - name: Upload NetGuard ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: NetGuard-Windows-x64-Test
           path: ./publish/
