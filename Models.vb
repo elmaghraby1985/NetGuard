@@ -29,6 +29,7 @@ Public Class WebsiteRule
 End Class
 
 Public Class PolicyConfig
+    Public Property OwnerSid As String = ""
     Public Property Websites As New List(Of WebsiteRule)
     Public Property WebsiteMode As Boolean
     Public Property Chrome As Boolean

@@ -24,6 +24,10 @@ jobs:
         shell: powershell
         run: ./tests/LocalExceptions.ps1
 
+      - name: Verify recovery history using temporary data
+        shell: powershell
+        run: ./tests/Recovery.ps1
+
       - name: Publish NetGuard
         run: >
           dotnet publish NetGuard.vbproj
@@ -38,10 +42,13 @@ jobs:
             if (!(Test-Path "publish/$file" -PathType Leaf)) { throw "Missing $file" }
           }
 
+      - name: Test encrypted profile and window defaults on an isolated runner
+        run: dotnet run --project tests/VaultCheck.csproj -c Release
+
       - name: Upload NetGuard ZIP
         uses: actions/upload-artifact@v6
         with:
-          name: NetGuard-1.0.9-Windows-x64
+          name: NetGuard-1.1.0-Windows-x64
           path: ./publish/
           if-no-files-found: error
           retention-days: 30

@@ -41,6 +41,64 @@ Partial Public Class MainWindow
         ExportButton.IsEnabled = False
     End Sub
 
+    Private ReadOnly AccountSid As String = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value
+    Private ProfileReady As Boolean
+
+    Private Function EditorSettings() As PolicyConfig
+        Return New PolicyConfig With {.OwnerSid = AccountSid, .Rules = Rules.ToList(), .AllowPrinting = PrintingCheck.IsChecked.GetValueOrDefault(), .AllowRdp = RdpCheck.IsChecked.GetValueOrDefault(), .AllowDhcp = DhcpCheck.IsChecked.GetValueOrDefault(), .AllowDns = DnsCheck.IsChecked.GetValueOrDefault() OrElse WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Websites = Sites.ToList(), .WebsiteMode = WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Chrome = ChromeCheck.IsChecked.GetValueOrDefault(), .Edge = EdgeCheck.IsChecked.GetValueOrDefault()}
+    End Function
+
+    Private Sub ChangePassword_Click(sender As Object, e As RoutedEventArgs)
+        If UserVault.Authenticate(Me, True) Then MessageBox.Show(Me, "تم تغيير كلمة المرور.")
+    End Sub
+
+    Private Function SaveProfile() As Boolean
+        Try
+            UserVault.SaveSettings(EditorSettings())
+            Return True
+        Catch ex As Exception
+            MessageBox.Show(Me, "تعذر حفظ اختيارات الحساب. " & ex.Message)
+            Return False
+        End Try
+    End Function
+
+    Private Sub SaveProfile_Click(sender As Object, e As RoutedEventArgs)
+        If SaveProfile() Then
+            ProfileReady = True
+            FooterText.Text = "حُفظت الاختيارات لهذا الحساب دون تغيير حماية الجهاز."
+        End If
+    End Sub
+
+    Private Sub Points_Click(sender As Object, e As RoutedEventArgs)
+        Try
+            Dim prefix = "point-" & AccountSid & "_"
+            Dim files = Directory.GetFiles(DataRoot, prefix & "*.json").OrderByDescending(Function(f) f).ToArray()
+            Dim panel As New StackPanel With {.Margin = New Thickness(18)}
+            Dim dlg As New Window With {.Owner = Me, .Title = "نقاط الاسترجاع", .WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                .Width = 510, .SizeToContent = SizeToContent.Height, .FlowDirection = FlowDirection.RightToLeft, .Content = panel}
+            panel.Children.Add(New TextBlock With {.Text = "اختر إعدادات سابقة لمراجعتها. اضغط تفعيل / تحديث الحماية بعد المراجعة لتطبيقها على الجهاز. للرجوع إلى ما قبل أول تفعيل استخدم استعادة الوضع الأصلي.", .TextWrapping = TextWrapping.Wrap})
+            Dim points As New ListBox With {.Height = 220, .Margin = New Thickness(0,12,0,12), .FlowDirection = FlowDirection.LeftToRight}
+            For Each f In files
+                Dim stamp = Path.GetFileNameWithoutExtension(f).Substring(prefix.Length)
+                points.Items.Add(stamp.Substring(0,10) & "   " & stamp.Substring(11,8).Replace("-", ":") & "   " & stamp.Substring(20))
+            Next
+            panel.Children.Add(points)
+            Dim preview As New Button With {.Content = If(files.Length = 0, "لا توجد إعدادات سابقة لهذا الحساب", "تحميل للمراجعة"), .IsEnabled = files.Length > 0}
+            panel.Children.Add(preview)
+            panel.Children.Add(New Button With {.Content = "إغلاق", .IsCancel = True})
+            AddHandler preview.Click, Sub()
+                                          If points.SelectedIndex >= 0 Then dlg.DialogResult = True
+                                      End Sub
+            If Not dlg.ShowDialog().GetValueOrDefault() Then Return
+            Dim saved = JsonSerializer.Deserialize(Of PolicyConfig)(File.ReadAllText(files(points.SelectedIndex)))
+            If Not String.IsNullOrEmpty(saved.OwnerSid) AndAlso saved.OwnerSid <> AccountSid Then Throw New InvalidDataException()
+            LoadRules(saved)
+            MessageBox.Show(Me, "تم تحميل النقطة للمراجعة فقط. اضغط تفعيل / تحديث الحماية لإعادة تطبيق القواعد.")
+        Catch ex As Exception
+            MessageBox.Show(Me, "تعذر فتح نقطة الاسترجاع. " & ex.Message)
+        End Try
+    End Sub
+
     Private Sub WebsiteModeChanged(sender As Object, e As RoutedEventArgs)
         Dim filtering = WebsiteModeCheck.IsChecked.GetValueOrDefault()
         If filtering Then PreferredDns = DnsCheck.IsChecked.GetValueOrDefault()
@@ -50,13 +108,42 @@ Partial Public Class MainWindow
 
     Private Async Sub Window_Loaded(sender As Object, e As RoutedEventArgs)
         RemoveHandler Loaded, AddressOf Window_Loaded
-        Await PerformAsync("Status", Nothing, True)
+        UserLabel.Text = System.Security.Principal.WindowsIdentity.GetCurrent().Name
+        SetBusy(True, "جارٍ تأمين النسخة الأصلية…")
+        Try
+            Dim backup = Await FirewallClient.ExecuteAsync("EnsureBackup")
+            If Not backup.Ok Then Throw New IOException(backup.Message)
+            BackupPathLabel.Text = "نسخة الجهاز المحفوظة في " & Path.Combine(DataRoot, "Firewall-Original.wfw")
+        Catch ex As Exception
+            BackupPathLabel.Text = "تعذر تأمين النسخة الأصلية. " & ex.Message
+        End Try
+        SetBusy(False)
+        Await PerformAsync("Status")
+        Try
+            Dim saved = UserVault.SavedSettings()
+            If saved Is Nothing AndAlso LastResult?.Config IsNot Nothing Then
+                Dim active = LastResult.Config
+                If active.OwnerSid = AccountSid Then
+                    saved = active
+                ElseIf String.IsNullOrEmpty(active.OwnerSid) Then
+                    saved = JsonSerializer.Deserialize(Of PolicyConfig)(JsonSerializer.Serialize(active))
+                    saved.AllowPrinting = True
+                    saved.AllowRdp = True
+                End If
+            End If
+            LoadRules(saved)
+            ProfileReady = StatusKnown OrElse saved IsNot Nothing
+        Catch ex As Exception
+            MessageBox.Show(Me, "تعذر تحميل اختيارات الحساب. " & ex.Message)
+        End Try
     End Sub
 
     Private Sub Window_Closing(sender As Object, e As CancelEventArgs)
         If Busy Then
             e.Cancel = True
             MessageBox.Show(Me, "توجد عملية جارية لتعديل أو فحص جدار الحماية. لا تغلق البرنامج أثناء تنفيذها.", "NetGuard", MessageBoxButton.OK, MessageBoxImage.Warning)
+        ElseIf ProfileReady AndAlso Not SaveProfile() Then
+            e.Cancel = MessageBox.Show(Me, "إغلاق دون حفظ؟", "NetGuard", MessageBoxButton.YesNo) <> MessageBoxResult.Yes
         End If
     End Sub
 
@@ -84,8 +171,8 @@ Partial Public Class MainWindow
             Next
         End If
         WebsiteModeCheck.IsChecked = cfg.WebsiteMode
-        ChromeCheck.IsChecked = If(cfg.WebsiteMode, cfg.Chrome, BrowserInstalled("Google\Chrome\Application\chrome.exe"))
-        EdgeCheck.IsChecked = If(cfg.WebsiteMode, cfg.Edge, BrowserInstalled("Microsoft\Edge\Application\msedge.exe"))
+        ChromeCheck.IsChecked = cfg.Chrome
+        EdgeCheck.IsChecked = cfg.Edge
         ClearSiteEditor()
         DhcpCheck.IsChecked = cfg.AllowDhcp
         PrintingCheck.IsChecked = cfg.AllowPrinting
@@ -130,19 +217,12 @@ Partial Public Class MainWindow
             Dim result = Await FirewallClient.ExecuteAsync(action, payload)
             Present(result)
             If result.Ok Then
-                If reload Then LoadRules(result.Config)
+                If reload Then
+                    LoadRules(result.Config)
+                    ProfileReady = SaveProfile()
+                End If
                 If action = "Restore" Then
-                    Rules.Clear()
-                    Sites.Clear()
-                    WebsiteModeCheck.IsChecked = False
-                    DhcpCheck.IsChecked = True
-                    PrintingCheck.IsChecked = False
-                    RdpCheck.IsChecked = False
-                    DnsCheck.IsChecked = True
-                    ChromeCheck.IsChecked = BrowserInstalled("Google\Chrome\Application\chrome.exe")
-                    EdgeCheck.IsChecked = BrowserInstalled("Microsoft\Edge\Application\msedge.exe")
-                    ClearEditor()
-                    ClearSiteEditor()
+                    ' Keep the user's editable profile even after removing machine protection.
                     StatusText.Text = If(result.RestoreVerified, "تمت مطابقة الاستعادة", "تمت الاستعادة - تحقق محدود")
                     StatusDetail.Text = "أغلق جميع نوافذ Chrome وEdge وأعد تشغيلهما. راجع التفاصيل واختبر الإنترنت."
                     MessageBox.Show(Me, "تمت استعادة النسخ المتاحة." & Environment.NewLine & If(result.RestoreVerified, "تمت مطابقة إعدادات Firewall التي يعدلها البرنامج.", "لا تتوفر مقارنة كاملة مع إعدادات الإصدار القديم أو النسخ الأصلية.") & Environment.NewLine & "أغلق المتصفحات تمامًا وأعد تشغيلها. تم الاحتفاظ بنسخ الاستعادة في مجلد بيانات البرنامج." & Environment.NewLine & "اختبر الاتصال؛ نجاح استعادة السياسة لا يعني ضمان اتصال الإنترنت.", "نتيجة الاستعادة", MessageBoxButton.OK, MessageBoxImage.Information)
@@ -346,7 +426,7 @@ Partial Public Class MainWindow
             warning = "ستسمح لأجهزة الشبكة الفرعية المحلية بمحاولة تسجيل الدخول إلى هذا الجهاز عبر RDP على الشبكات الخاصة وشبكات المجال." & Environment.NewLine & warning
         End If
         If MessageBox.Show(Me, warning, "تأكيد تفعيل العزل", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) <> MessageBoxResult.Yes Then Return
-        Dim cfg As New PolicyConfig With {.Rules = Rules.ToList(), .AllowPrinting = PrintingCheck.IsChecked.GetValueOrDefault(), .AllowRdp = RdpCheck.IsChecked.GetValueOrDefault(), .AllowDhcp = DhcpCheck.IsChecked.GetValueOrDefault(), .AllowDns = DnsCheck.IsChecked.GetValueOrDefault() OrElse WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Websites = Sites.ToList(), .WebsiteMode = WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Chrome = ChromeCheck.IsChecked.GetValueOrDefault(), .Edge = EdgeCheck.IsChecked.GetValueOrDefault()}
+        Dim cfg = EditorSettings()
         Await PerformAsync("Apply", cfg, True)
     End Sub
 

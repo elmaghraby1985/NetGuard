@@ -1,5 +1,5 @@
-﻿# NetGuard V1.0.9 - Windows PowerShell 5.1 / local firewall and browser policy.
-param([Parameter(Mandatory=$true)][ValidateSet('Status','Apply','Restore','Export','DiscoverApps')][string]$Action)
+﻿# NetGuard V1.1.0 - Windows PowerShell 5.1 / local firewall and browser policy.
+param([Parameter(Mandatory=$true)][ValidateSet('Status','EnsureBackup','Apply','Restore','Export','DiscoverApps')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
@@ -60,6 +60,41 @@ function Import-Policy([string]$File) {
 }
 # Verify the local policy fields and rule states which NetGuard changes.
 # This is a semantic check, not a claim of byte-identical WFW files.
+function Ensure-ExternalBackup {
+    $target = Join-Path $root 'Firewall-Original.wfw'
+    if (Test-Path -LiteralPath $target) {
+        $item = Get-Item -LiteralPath $target -Force
+        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or !$item.Length) { throw 'Invalid external backup.' }
+        return
+    }
+    $temp = Join-Path $root ("baseline-" + [guid]::NewGuid() + ".wfw")
+    if (Test-Path -LiteralPath $backup) {
+        Copy-Item -LiteralPath $backup -Destination $temp
+        if ((Get-FileHash $temp).Hash -ne (Get-FileHash $backup).Hash) { throw 'Backup copy mismatch.' }
+    } elseif ((Test-Path -LiteralPath $state) -or (Test-Path -LiteralPath $rollback)) {
+        throw 'Original firewall backup missing; cannot label the current policy as original.'
+    } else {
+        Export-Policy $temp
+    }
+    if (!(Get-Item $temp).Length) { throw 'Invalid external backup.' }
+    [IO.File]::Move($temp,$target)
+    Log "External baseline saved: $target"
+}
+function Save-Checkpoint {
+    $id = (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss-fff') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8)
+    $file = Join-Path $root ("point-" + $id)
+    Export-Policy ($file + '.wfw')
+    $policy = Read-Config
+    if ($null -ne $policy) {
+        $owner = $policy.OwnerSid
+        if (!$owner) { $owner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
+        if ($owner -notmatch '^S-1-[0-9-]+$') { throw 'Invalid policy owner.' }
+        $final = Join-Path $root ("point-" + $owner + "_" + $id + ".json")
+        Copy-Item -LiteralPath $state -Destination ($final + '.tmp')
+        [IO.File]::Move(($final + '.tmp'),$final)
+    }
+    Log "Pre-change recovery point: $file"
+}
 function Get-FirewallFingerprint {
     $profiles = @(Get-NetFirewallProfile -PolicyStore PersistentStore | Sort-Object Name | Select-Object Name,Enabled,DefaultInboundAction,DefaultOutboundAction,AllowInboundRules,AllowLocalFirewallRules,AllowUnicastResponseToMulticast)
     $rules = @(Get-NetFirewallRule -PolicyStore PersistentStore | Sort-Object Name | Select-Object Name,Enabled,Action,Direction,Profile)
@@ -529,6 +564,8 @@ function Apply-Config($cfg) {
     foreach ($p in @(Get-NetFirewallProfile -PolicyStore ActiveStore)) {
         if (@($p.DisabledInterfaceAliases | Where-Object { $_ -and $_ -ne 'NotConfigured' }).Count -gt 0) { throw 'Firewall-excluded interface detected. Resolve in Windows Firewall first.' }
     }
+    Ensure-ExternalBackup
+    Save-Checkpoint
     $browserPaths = @(Get-BrowserPaths $cfg)
     $browserFirst = $false
     $browserMutated = $false
@@ -600,7 +637,7 @@ function Apply-Config($cfg) {
         $names += @(Add-LocalExceptions $cfg)
         $stage = 'Save policy metadata'
         Log ('Stage: ' + $stage)
-        $record = @{AllowPrinting=($cfg.AllowPrinting -eq $true);AllowRdp=($cfg.AllowRdp -eq $true);Rules=@($cfg.Rules);AllowDhcp=($cfg.AllowDhcp -eq $true);AllowDns=($cfg.AllowDns -eq $true -or $cfg.WebsiteMode -eq $true);RuleNames=@($names);Websites=@($cfg.Websites);WebsiteMode=($cfg.WebsiteMode -eq $true);Chrome=($cfg.Chrome -eq $true);Edge=($cfg.Edge -eq $true)}
+        $record = @{OwnerSid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;AllowPrinting=($cfg.AllowPrinting -eq $true);AllowRdp=($cfg.AllowRdp -eq $true);Rules=@($cfg.Rules);AllowDhcp=($cfg.AllowDhcp -eq $true);AllowDns=($cfg.AllowDns -eq $true -or $cfg.WebsiteMode -eq $true);RuleNames=@($names);Websites=@($cfg.Websites);WebsiteMode=($cfg.WebsiteMode -eq $true);Chrome=($cfg.Chrome -eq $true);Edge=($cfg.Edge -eq $true)}
         $record | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $state -Encoding UTF8
         # Status checks the transaction flag too; use detailed checks before commit.
         $stage = 'Verify effective policy'
@@ -646,10 +683,15 @@ try {
     Import-Module NetSecurity -ErrorAction Stop
     $raw = [Console]::In.ReadToEnd()
     switch ($Action) {
+        'EnsureBackup' { Ensure-ExternalBackup; $result = @{Ok=$true} }
         'Status' { $result = Get-Status }
         'DiscoverApps' { $result = Discover-Apps }
         'Apply' { $result = Apply-Config ($raw | ConvertFrom-Json) }
-        'Restore' { $result = Restore-Original }
+        'Restore' {
+            # Never block emergency recovery if archiving fails.
+            try { Save-Checkpoint } catch { Log ("Recovery point unavailable: " + $_.Exception.Message) }
+            $result = Restore-Original
+        }
         'Export' {
             $target = [string](($raw | ConvertFrom-Json).Destination)
             if ($target -notmatch '^[A-Za-z]:\\' -or $target -notmatch '\.wfw$' -or (Test-Path -LiteralPath $target)) { throw 'Choose a new local .wfw file.' }
