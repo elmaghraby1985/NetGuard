@@ -63,7 +63,7 @@ Friend Module UserVault
         nextPass = Nothing
         repeat = Nothing
         If changing Then
-            nextPass = PasswordField(panel, "كلمة المرور الجديدة (8 أحرف على الأقل)")
+            nextPass = PasswordField(panel, "كلمة المرور الجديدة")
             repeat = PasswordField(panel, "تأكيد كلمة المرور الجديدة")
         End If
         Dim feedback As New TextBlock With {.Foreground = Media.Brushes.Firebrick, .TextWrapping = TextWrapping.Wrap}
@@ -86,8 +86,8 @@ Friend Module UserVault
                         Return
                     End If
                     If changing Then
-                        If nextPass.Password.Trim().Length < 8 OrElse nextPass.Password <> repeat.Password Then
-                            feedback.Text = "راجع طول كلمة المرور وتطابق الحقلين."
+                        If String.IsNullOrEmpty(nextPass.Password) OrElse nextPass.Password <> repeat.Password Then
+                            feedback.Text = "أدخل كلمة المرور الجديدة وكررها بنفس الشكل."
                             Return
                         End If
                         SetPassword(nextPass.Password, True)
@@ -103,7 +103,7 @@ Friend Module UserVault
 
     Private Function PasswordField(panel As StackPanel, title As String) As PasswordBox
         panel.Children.Add(New TextBlock With {.Text = title})
-        Dim box As New PasswordBox With {.Padding = New Thickness(8), .Margin = New Thickness(0,4,0,12), .MaxLength = 256}
+        Dim box As New PasswordBox With {.Padding = New Thickness(8), .Margin = New Thickness(0,4,0,12), .MaxLength = 0}
         panel.Children.Add(box)
         Return box
     End Function

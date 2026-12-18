@@ -24,6 +24,15 @@ class Check {
         if (!(bool)flag.GetValue(Call("SavedSettings"))) throw new Exception("Profile roundtrip failed");
         var app = (Application)Activator.CreateInstance(asm.GetType("NetGuard.App",true));
         app.GetType().GetMethod("InitializeComponent").Invoke(app,null);
+        var field = (System.Windows.Controls.PasswordBox)Call("PasswordField", new System.Windows.Controls.StackPanel(), "Password");
+        if (field.MaxLength != 0) throw new Exception("Password input is capped");
+        foreach (var value in new[] { "7", new string('a', 512) }) {
+            field.Password = value;
+            Call("SetPassword", field.Password, true);
+            var saved = (byte[])Call("ReadData","login.dat");
+            var expected = (byte[])Call("Verifier",value,saved[..16]);
+            if (!saved.AsSpan(16).SequenceEqual(expected)) throw new Exception("Password was truncated");
+        }
         var window = (Window)Activator.CreateInstance(asm.GetType("NetGuard.MainWindow",true));
         var type = window.GetType();
         cfg.GetType().GetProperty("OwnerSid").SetValue(cfg,"old-owner");
