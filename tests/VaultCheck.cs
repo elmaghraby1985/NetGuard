@@ -5,7 +5,7 @@ using System.Windows;
 class Check {
     [STAThread]
     static void Main() {
-        var asm = Assembly.LoadFrom(Path.GetFullPath("publish/NetGuard.dll"));
+        var asm = Assembly.LoadFrom(Path.GetFullPath("check/NetGuard.dll"));
         var vault = asm.GetType("NetGuard.UserVault", true);
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetGuard71B8A4");
         if (Directory.Exists(dir)) throw new Exception("Refusing to use an existing profile");
@@ -25,6 +25,24 @@ class Check {
         var app = (Application)Activator.CreateInstance(asm.GetType("NetGuard.App",true));
         app.GetType().GetMethod("InitializeComponent").Invoke(app,null);
         var window = (Window)Activator.CreateInstance(asm.GetType("NetGuard.MainWindow",true));
+        var type = window.GetType();
+        cfg.GetType().GetProperty("OwnerSid").SetValue(cfg,"old-owner");
+        var rules = (System.Collections.IList)cfg.GetType().GetProperty("Rules").GetValue(cfg);
+        var rule = Activator.CreateInstance(asm.GetType("NetGuard.AppRule",true));
+        rule.GetType().GetProperty("ExePath").SetValue(rule,@"C:\Apps\Test.exe");
+        rule.GetType().GetProperty("FirewallRuleName").SetValue(rule,"old-rule");
+        rules.Add(rule);
+        var export = type.GetMethod("TransferData", BindingFlags.NonPublic | BindingFlags.Static);
+        var import = type.GetMethod("ReadTransfer", BindingFlags.NonPublic | BindingFlags.Instance);
+        var data = (byte[])export.Invoke(null,new[]{cfg});
+        var json = System.Text.Encoding.UTF8.GetString(data);
+        if (json.Contains("old-owner") || json.Contains("old-rule")) throw new Exception("Local ID exported");
+        var roundtrip = import.Invoke(window,new object[]{data});
+        if (!(bool)flag.GetValue(roundtrip) || ((System.Collections.IList)cfg.GetType().GetProperty("Rules").GetValue(roundtrip)).Count != 1) throw new Exception("Transfer failed");
+        try {
+            import.Invoke(window,new object[]{System.Text.Encoding.UTF8.GetBytes(json.Replace("TCP","BAD"))});
+            throw new Exception("Invalid protocol accepted");
+        } catch(TargetInvocationException ex) when (ex.InnerException is InvalidDataException) {}
         foreach (var id in new[]{"RdpCheck","PrintingCheck","DnsCheck","DhcpCheck"})
             if (((System.Windows.Controls.CheckBox)window.FindName(id)).IsChecked != true) throw new Exception(id);
     }

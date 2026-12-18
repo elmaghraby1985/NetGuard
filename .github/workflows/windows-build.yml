@@ -28,16 +28,22 @@ jobs:
         shell: powershell
         run: ./tests/Recovery.ps1
 
+      - name: Build test assembly
+        run: dotnet build NetGuard.vbproj -c Release -o ./check
+
       - name: Publish NetGuard
         run: >
           dotnet publish NetGuard.vbproj
           -c Release
           -r win-x64
           --self-contained true
+          -p:PublishSingleFile=true
+          -p:DebugType=None
           -o ./publish
 
       - name: Verify published files
         run: |
+          if (@(Get-ChildItem publish -File -Recurse).Count -ne 3) { throw "Unexpected package contents" }
           foreach ($file in 'NetGuard.exe', 'FirewallEngine.ps1', 'Restore-Original.cmd') {
             if (!(Test-Path "publish/$file" -PathType Leaf)) { throw "Missing $file" }
           }
@@ -48,7 +54,7 @@ jobs:
       - name: Upload NetGuard ZIP
         uses: actions/upload-artifact@v6
         with:
-          name: NetGuard-1.1.0-Windows-x64
+          name: NetGuard-1.2.0-Windows-x64
           path: ./publish/
           if-no-files-found: error
           retention-days: 30
