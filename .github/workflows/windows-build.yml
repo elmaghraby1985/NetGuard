@@ -20,6 +20,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Test local exception rules without applying them
+        shell: powershell
+        run: ./tests/LocalExceptions.ps1
+
       - name: Publish NetGuard
         run: >
           dotnet publish NetGuard.vbproj
@@ -37,7 +41,7 @@ jobs:
       - name: Upload NetGuard ZIP
         uses: actions/upload-artifact@v6
         with:
-          name: NetGuard-1.0.8-Windows-x64
+          name: NetGuard-1.0.9-Windows-x64
           path: ./publish/
           if-no-files-found: error
           retention-days: 30

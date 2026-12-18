@@ -35,6 +35,8 @@ Public Class PolicyConfig
     Public Property Edge As Boolean
     Public Property Rules As New List(Of AppRule)
     Public Property AllowDhcp As Boolean
+    Public Property AllowPrinting As Boolean
+    Public Property AllowRdp As Boolean
     Public Property AllowDns As Boolean
     Public Property RuleNames As New List(Of String)
 End Class

@@ -1,4 +1,4 @@
-﻿# NetGuard V1.0.8 - Windows PowerShell 5.1 / local firewall and browser policy.
+﻿# NetGuard V1.0.9 - Windows PowerShell 5.1 / local firewall and browser policy.
 param([Parameter(Mandatory=$true)][ValidateSet('Status','Apply','Restore','Export','DiscoverApps')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -475,6 +475,10 @@ function Add-Allow([hashtable]$ArgsMap) {
     if ($label.Length -gt 200) { $label = $label.Substring(0,200) }
     $displayName = 'NetGuard - ' + $label
     $params = @{Name=$name;DisplayName=$displayName;Group='NetGuard71B8A4';PolicyStore='PersistentStore';Enabled='True';Profile='Any';Action='Allow';Direction=$ArgsMap.Direction;Program=$ArgsMap.Program;Protocol=$ArgsMap.Protocol;RemoteAddress=$ArgsMap.Address}
+    if ($ArgsMap.LocalOnly) {
+        $params.Profile = @('Domain','Private')
+        $params.RemoteAddress = 'LocalSubnet'
+    }
     if ($ArgsMap.Package) { [void]$params.Remove('Program'); $params.Package = $ArgsMap.Package }
     if ($ArgsMap.Port -ne 'Any') { $params.RemotePort = $ArgsMap.Port }
     if ($ArgsMap.LocalPort -ne 'Any') { $params.LocalPort = $ArgsMap.LocalPort }
@@ -488,6 +492,29 @@ function Add-Allow([hashtable]$ArgsMap) {
         throw $detail
     }
     return $name
+}
+function Add-LocalExceptions($cfg) {
+    $system = [Environment]::SystemDirectory
+    if ($cfg.AllowPrinting -eq $true) {
+        foreach ($port in @('9100','631','515')) {
+            Add-Allow @{
+                Display="Network printing TCP $port"; Direction='Outbound'
+                Program=(Join-Path $system 'spoolsv.exe'); Service='Spooler'
+                Protocol='TCP'; Port=$port; LocalPort='Any'
+                Address='LocalSubnet'; LocalOnly=$true
+            }
+        }
+    }
+    if ($cfg.AllowRdp -eq $true) {
+        foreach ($protocol in @('TCP','UDP')) {
+            Add-Allow @{
+                Display="Remote Desktop $protocol"; Direction='Inbound'
+                Program=(Join-Path $system 'svchost.exe'); Service='TermService'
+                Protocol=$protocol; Port='Any'; LocalPort='3389'
+                Address='LocalSubnet'; LocalOnly=$true
+            }
+        }
+    }
 }
 function Remove-Transaction {
     foreach ($f in @($browserTransaction,$previousState,$rollback)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
@@ -570,9 +597,10 @@ function Apply-Config($cfg) {
                 $names += Add-Allow @{Display="DNS $proto";Direction='Outbound';Program=$svchost;Protocol=$proto;Address='DNS';Port='53';LocalPort='Any';Service='Dnscache'}
             }
         }
+        $names += @(Add-LocalExceptions $cfg)
         $stage = 'Save policy metadata'
         Log ('Stage: ' + $stage)
-        $record = @{Rules=@($cfg.Rules);AllowDhcp=($cfg.AllowDhcp -eq $true);AllowDns=($cfg.AllowDns -eq $true -or $cfg.WebsiteMode -eq $true);RuleNames=@($names);Websites=@($cfg.Websites);WebsiteMode=($cfg.WebsiteMode -eq $true);Chrome=($cfg.Chrome -eq $true);Edge=($cfg.Edge -eq $true)}
+        $record = @{AllowPrinting=($cfg.AllowPrinting -eq $true);AllowRdp=($cfg.AllowRdp -eq $true);Rules=@($cfg.Rules);AllowDhcp=($cfg.AllowDhcp -eq $true);AllowDns=($cfg.AllowDns -eq $true -or $cfg.WebsiteMode -eq $true);RuleNames=@($names);Websites=@($cfg.Websites);WebsiteMode=($cfg.WebsiteMode -eq $true);Chrome=($cfg.Chrome -eq $true);Edge=($cfg.Edge -eq $true)}
         $record | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $state -Encoding UTF8
         # Status checks the transaction flag too; use detailed checks before commit.
         $stage = 'Verify effective policy'

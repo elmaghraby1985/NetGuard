@@ -29,7 +29,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Background="#142E46" Padding="22,10">
    <DockPanel LastChildFill="True">
-    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#AFC9D7" Text="V1.0.8  |  صلاحيات المسؤول" Margin="14,0"/><Button Content="تحديث الحالة" Click="Refresh_Click" x:Name="RefreshButton" Background="#29485E" Foreground="White"/></StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#AFC9D7" Text="V1.0.9  |  صلاحيات المسؤول" Margin="14,0"/><Button Content="تحديث الحالة" Click="Refresh_Click" x:Name="RefreshButton" Background="#29485E" Foreground="White"/></StackPanel>
     <StackPanel Orientation="Horizontal"><Border Width="52" Height="52" Background="#087F83" CornerRadius="12" Margin="0,0,12,0"><Path Data="M 12,2 L 23,6 L 22,17 Q 20,23 12,27 Q 4,23 2,17 L 1,6 Z M 7,14 L 11,18 L 18,10" Stroke="White" StrokeThickness="2.1" StrokeLineJoin="Round" Stretch="Uniform" Margin="12"/></Border><StackPanel VerticalAlignment="Center"><TextBlock Text="NetGuard" FontSize="27" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" FlowDirection="LeftToRight"/><TextBlock Text="مركز التحكم في اتصال التطبيقات والمواقع" Foreground="#C1D6E1" FontSize="13"/></StackPanel></StackPanel>
    </DockPanel>
   </Border>
@@ -94,7 +94,20 @@
          <TextBlock Text="تحتاجه فلترة المواقع. قد تستخدمه تطبيقات أخرى للاستعلام عن الأسماء عبر المنفذ 53." Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="13"/>
         </StackPanel>
        </Border>
+       <Border Background="#EFF5FB" CornerRadius="8" Padding="12,4,12,10" Margin="0,8,6,0">
+        <StackPanel>
+         <CheckBox x:Name="PrintingCheck" Content="السماح بالطباعة على طابعات الشبكة" FontWeight="SemiBold"/>
+         <TextBlock Text="طباعة مباشرة من خدمة Windows عبر RAW أو IPP أو LPR. لا يشمل مشاركة الطابعات عبر أجهزة أخرى." Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="13"/>
+        </StackPanel>
+       </Border>
+       <Border Background="#EFF5FB" CornerRadius="8" Padding="12,4,12,10" Margin="6,8,0,0">
+        <StackPanel>
+         <CheckBox x:Name="RdpCheck" Content="السماح بالاتصال بهذا الجهاز عبر RDP" FontWeight="SemiBold"/>
+         <TextBlock Text="يتطلب تشغيل سطح المكتب البعيد في Windows على المنفذ 3389. لا يشمل AnyDesk أو TeamViewer." Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="13"/>
+        </StackPanel>
+       </Border>
       </UniformGrid>
+      <TextBlock Text="الطباعة وRDP متاحان ضمن الشبكة الفرعية المحلية فقط على شبكات Windows الخاصة أو شبكات المجال." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="4,8,4,0"/>
      </StackPanel>
     </Border>
     <Border Style="{StaticResource Card}">

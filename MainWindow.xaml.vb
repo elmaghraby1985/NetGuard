@@ -88,6 +88,8 @@ Partial Public Class MainWindow
         EdgeCheck.IsChecked = If(cfg.WebsiteMode, cfg.Edge, BrowserInstalled("Microsoft\Edge\Application\msedge.exe"))
         ClearSiteEditor()
         DhcpCheck.IsChecked = cfg.AllowDhcp
+        PrintingCheck.IsChecked = cfg.AllowPrinting
+        RdpCheck.IsChecked = cfg.AllowRdp
         PreferredDns = cfg.AllowDns
         DnsCheck.IsChecked = cfg.AllowDns OrElse cfg.WebsiteMode
         ClearEditor()
@@ -134,6 +136,8 @@ Partial Public Class MainWindow
                     Sites.Clear()
                     WebsiteModeCheck.IsChecked = False
                     DhcpCheck.IsChecked = True
+                    PrintingCheck.IsChecked = False
+                    RdpCheck.IsChecked = False
                     DnsCheck.IsChecked = True
                     ChromeCheck.IsChecked = BrowserInstalled("Google\Chrome\Application\chrome.exe")
                     EdgeCheck.IsChecked = BrowserInstalled("Microsoft\Edge\Application\msedge.exe")
@@ -338,8 +342,11 @@ Partial Public Class MainWindow
         If WebsiteModeCheck.IsChecked.GetValueOrDefault() AndAlso Rules.Any(Function(x) x.AppKind = "AppContainer" OrElse x.AppKind = "PackagedDesktop") Then
             warning &= Environment.NewLine & "فلترة المواقع لا تتحكم في تصفح الويب داخل تطبيقات Store المسموحة؛ لا تسمح بتطبيقات تتضمن متصفحًا غير معتمد إذا أردت حظر المواقع الأخرى."
         End If
+        If RdpCheck.IsChecked.GetValueOrDefault() Then
+            warning = "ستسمح لأجهزة الشبكة الفرعية المحلية بمحاولة تسجيل الدخول إلى هذا الجهاز عبر RDP على الشبكات الخاصة وشبكات المجال." & Environment.NewLine & warning
+        End If
         If MessageBox.Show(Me, warning, "تأكيد تفعيل العزل", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) <> MessageBoxResult.Yes Then Return
-        Dim cfg As New PolicyConfig With {.Rules = Rules.ToList(), .AllowDhcp = DhcpCheck.IsChecked.GetValueOrDefault(), .AllowDns = DnsCheck.IsChecked.GetValueOrDefault() OrElse WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Websites = Sites.ToList(), .WebsiteMode = WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Chrome = ChromeCheck.IsChecked.GetValueOrDefault(), .Edge = EdgeCheck.IsChecked.GetValueOrDefault()}
+        Dim cfg As New PolicyConfig With {.Rules = Rules.ToList(), .AllowPrinting = PrintingCheck.IsChecked.GetValueOrDefault(), .AllowRdp = RdpCheck.IsChecked.GetValueOrDefault(), .AllowDhcp = DhcpCheck.IsChecked.GetValueOrDefault(), .AllowDns = DnsCheck.IsChecked.GetValueOrDefault() OrElse WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Websites = Sites.ToList(), .WebsiteMode = WebsiteModeCheck.IsChecked.GetValueOrDefault(), .Chrome = ChromeCheck.IsChecked.GetValueOrDefault(), .Edge = EdgeCheck.IsChecked.GetValueOrDefault()}
         Await PerformAsync("Apply", cfg, True)
     End Sub
 
