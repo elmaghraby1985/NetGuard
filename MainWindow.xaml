@@ -1,24 +1,50 @@
-﻿<Window x:Class="MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="NetGuard | إدارة اتصال الإنترنت" Width="1180" Height="820" MinWidth="900" MinHeight="640" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" FlowDirection="RightToLeft" Background="#F1F5F8">
+﻿<Window x:Class="MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="NetGuard | إدارة اتصال الإنترنت" Width="1180" Height="820" MinWidth="900" MinHeight="640" WindowState="Maximized" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" FlowDirection="RightToLeft" Background="#F1F5F8">
+ <Window.Resources>
+  <Style TargetType="TabItem">
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TabItem">
+      <Border x:Name="Pill" CornerRadius="8" Margin="0,0,8,8" Padding="{TemplateBinding Padding}" Background="#DFE9F0">
+       <TextBlock x:Name="Label" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="SemiBold"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="#C7E4E7"/></Trigger>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter TargetName="Pill" Property="Background" Value="#163A54"/>
+        <Setter TargetName="Label" Property="Foreground" Value="White"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="#E7F1F5"/>
+   <Setter Property="Foreground" Value="#16445B"/>
+   <Setter Property="Padding" Value="10,8"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+ </Window.Resources>
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Border Background="#142E46" Padding="22,16">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Background="#142E46" Padding="22,10">
    <DockPanel LastChildFill="True">
-    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#AFC9D7" Text="V1.0.7  |  صلاحيات المسؤول" Margin="14,0"/><Button Content="تحديث الحالة" Click="Refresh_Click" x:Name="RefreshButton" Background="#29485E" Foreground="White"/></StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#AFC9D7" Text="V1.0.8  |  صلاحيات المسؤول" Margin="14,0"/><Button Content="تحديث الحالة" Click="Refresh_Click" x:Name="RefreshButton" Background="#29485E" Foreground="White"/></StackPanel>
     <StackPanel Orientation="Horizontal"><Border Width="52" Height="52" Background="#087F83" CornerRadius="12" Margin="0,0,12,0"><Path Data="M 12,2 L 23,6 L 22,17 Q 20,23 12,27 Q 4,23 2,17 L 1,6 Z M 7,14 L 11,18 L 18,10" Stroke="White" StrokeThickness="2.1" StrokeLineJoin="Round" Stretch="Uniform" Margin="12"/></Border><StackPanel VerticalAlignment="Center"><TextBlock Text="NetGuard" FontSize="27" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" FlowDirection="LeftToRight"/><TextBlock Text="مركز التحكم في اتصال التطبيقات والمواقع" Foreground="#C1D6E1" FontSize="13"/></StackPanel></StackPanel>
    </DockPanel>
   </Border>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-   <StackPanel Margin="20" x:Name="MainPanel">
+   <StackPanel Margin="18,12,18,0" x:Name="MainPanel">
     <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Border Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,10,0"><StackPanel><TextBlock Text="حالة السياسة الفعلية" Foreground="{StaticResource Muted}"/><TextBlock x:Name="StatusText" Text="جارٍ الفحص…" FontSize="23" FontWeight="Bold" Margin="0,6,0,2" TextWrapping="Wrap"/><TextBlock x:Name="StatusDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12"/></StackPanel></Border>
-     <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,10,0"><StackPanel><TextBlock Text="التطبيقات في القائمة" Foreground="{StaticResource Muted}"/><TextBlock x:Name="CountText" Text="0" FontSize="28" FontWeight="Bold" Margin="0,5"/><TextBlock Text="هوية الحزمة أو المسار التنفيذي" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel></Border>
-     <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1"><StackPanel><TextBlock Text="نسخة الاستعادة" Foreground="{StaticResource Muted}"/><TextBlock x:Name="BackupText" Text="—" FontSize="21" FontWeight="Bold" Margin="0,8"/><TextBlock Text="حفظ قبل أي تعديل" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel></Border>
+     <Border Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,10,0"><StackPanel><TextBlock Text="حالة الحماية الحالية" Foreground="{StaticResource Muted}"/><TextBlock x:Name="StatusText" Text="جارٍ الفحص…" FontSize="23" FontWeight="Bold" Margin="0,6,0,2" TextWrapping="Wrap"/><TextBlock x:Name="StatusDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12"/></StackPanel></Border>
+     <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,10,0"><StackPanel><TextBlock Text="قواعد البرامج" Foreground="{StaticResource Muted}"/><TextBlock x:Name="CountText" Text="0" FontSize="28" FontWeight="Bold" Margin="0,5"/><TextBlock Text="الحد الأقصى 100 قاعدة" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel></Border>
+     <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="16" BorderBrush="{StaticResource Line}" BorderThickness="1"><StackPanel><TextBlock Text="نسخة الاستعادة" Foreground="{StaticResource Muted}"/><TextBlock x:Name="BackupText" Text="—" FontSize="21" FontWeight="Bold" Margin="0,8"/><TextBlock Text="تُحفظ قبل أول تفعيل" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel></Border>
     </Grid>
-    <TabControl Margin="0,0,0,12" Background="#F1F5F8" BorderThickness="0" Padding="0">
+    <TabControl Margin="0" Background="#F1F5F8" BorderThickness="0" Padding="0">
      <TabItem Header="البرامج المسموحة" FontSize="15" Padding="22,10">
     <Border Style="{StaticResource Card}">
      <StackPanel>
-      <TextBlock Text="01  /  قائمة البرامج المسموح لها" FontSize="19" FontWeight="Bold"/><TextBlock Text="اختر ملف EXE أو تطبيقًا مثبتًا من Microsoft Store وحدد الوجهة والمنفذ. اترك الوجهة فارغة للسماح لجميع عناوين IP، والمنفذ فارغًا لجميع المنافذ." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,5,0,12"/>
+      <TextBlock Text="إعداد قاعدة اتصال" FontSize="19" FontWeight="Bold"/><TextBlock Text="اختر ملف EXE أو تطبيقًا مثبتًا من Microsoft Store وحدد الوجهة والمنفذ. اترك الوجهة فارغة للسماح لجميع عناوين IP، والمنفذ فارغًا لجميع المنافذ." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,5,0,12"/>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="ExeBox" FlowDirection="LeftToRight" ToolTip="المسار الكامل للبرنامج"/><Button Grid.Column="1" Content="استعراض EXE…" Click="Browse_Click" Margin="8,0,0,0"/></Grid>
       <WrapPanel Margin="0,6,0,0"><Button Content="إضافة تطبيق من Microsoft Store" Style="{StaticResource Primary}" Click="Store_Click"/><TextBlock x:Name="IdentityText" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="650"/></WrapPanel>
       <Grid Margin="0,8,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -27,8 +53,7 @@
        <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="المنفذ (اختياري)"/><TextBox x:Name="PortBox" FlowDirection="LeftToRight" ToolTip="مثال: 1433"/></StackPanel>
        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Content="إضافة" Style="{StaticResource Primary}" Click="Add_Click"/><Button Content="تعديل المحدد" Click="Edit_Click"/></StackPanel>
       </Grid>
-      <DataGrid x:Name="RulesGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="RulesGrid_SelectionChanged" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E4EBEF" AlternatingRowBackground="#F4F8FA" AlternationCount="2" Background="White" BorderBrush="{StaticResource Line}" RowHeight="36" Height="158" Margin="0,8,0,4">
-       <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#EAF1F5"/><Setter Property="Padding" Value="8"/><Setter Property="FontWeight" Value="SemiBold"/></Style></DataGrid.ColumnHeaderStyle>
+      <DataGrid x:Name="RulesGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="RulesGrid_SelectionChanged" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E4EBEF" AlternatingRowBackground="#F4F8FA" AlternationCount="2" Background="White" BorderBrush="{StaticResource Line}" RowHeight="36" Height="186" Margin="0,8,0,4">
        <DataGrid.Columns><DataGridTextColumn Header="البرنامج" Binding="{Binding FileName}" Width="1.2*"/><DataGridTextColumn Header="النوع" Binding="{Binding AppKind}" Width="1.1*"/><DataGridTextColumn Header="المسار الكامل" Binding="{Binding ExePath}" Width="2.5*"/><DataGridTextColumn Header="الوجهة" Binding="{Binding RemoteAddress}" Width="1.2*"/><DataGridTextColumn Header="البروتوكول" Binding="{Binding Protocol}" Width="0.8*"/><DataGridTextColumn Header="المنفذ" Binding="{Binding RemotePort}" Width="0.7*"/></DataGrid.Columns>
       </DataGrid>
       <StackPanel Orientation="Horizontal"><Button Content="حذف المحدد" Click="Delete_Click" Foreground="#A52D36"/><Button Content="تفريغ حقول الإدخال" Click="Clear_Click"/><TextBlock Text="التعديلات لا تُطبّق إلا بالضغط على زر تفعيل الحماية." Foreground="{StaticResource Muted}" Margin="8,0" FontSize="12"/></StackPanel>
@@ -37,7 +62,7 @@
          </TabItem>
      <TabItem Header="المواقع المسموحة" FontSize="15" Padding="22,10">
     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Text="02  /  قائمة المواقع المسموحة" FontSize="19" FontWeight="Bold"/>
+      <TextBlock Text="إعداد فلترة المواقع" FontSize="19" FontWeight="Bold"/>
       <TextBlock Text="حظر تصفح المواقع الأخرى في المتصفحات المعتمدة. أدخل اسم النطاق فقط، ويمكن اختيار السماح بالنطاقات الفرعية." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,5,0,8"/>
       <WrapPanel><CheckBox x:Name="WebsiteModeCheck" Content="تفعيل فلترة المواقع"/><CheckBox x:Name="ChromeCheck" Content="Google Chrome" IsChecked="True"/><CheckBox x:Name="EdgeCheck" Content="Microsoft Edge" IsChecked="True"/></WrapPanel>
       <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
@@ -45,7 +70,7 @@
        <StackPanel Grid.Column="1"><TextBlock Text="النطاق (مثال: example.com)"/><TextBox x:Name="SiteHostBox" FlowDirection="LeftToRight" MaxLength="253"/></StackPanel>
       </Grid>
       <WrapPanel><CheckBox x:Name="SubdomainCheck" Content="السماح بالنطاقات الفرعية" IsChecked="True"/><CheckBox x:Name="SiteEnabledCheck" Content="نشط" IsChecked="True"/><Button Content="إضافة موقع" Style="{StaticResource Primary}" Click="AddSite_Click"/><Button Content="تعديل المحدد" Click="EditSite_Click"/><Button Content="تشغيل / إيقاف" Click="ToggleSite_Click"/><Button Content="حذف" Click="DeleteSite_Click" Foreground="#A52D36"/></WrapPanel>
-      <DataGrid x:Name="SitesGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SitesGrid_SelectionChanged" HeadersVisibility="Column" GridLinesVisibility="Horizontal" AlternatingRowBackground="#F4F8FA" AlternationCount="2" RowHeight="36" Height="160" Margin="0,8,0,4">
+      <DataGrid x:Name="SitesGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SitesGrid_SelectionChanged" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E4EBEF" Background="White" BorderBrush="{StaticResource Line}" AlternatingRowBackground="#F4F8FA" AlternationCount="2" RowHeight="36" Height="186" Margin="0,8,0,4">
        <DataGrid.Columns><DataGridTextColumn Header="اسم الموقع" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="النطاق" Binding="{Binding Host}" Width="2*"/><DataGridCheckBoxColumn Header="نطاقات فرعية" Binding="{Binding IncludeSubdomains}" Width="*"/><DataGridCheckBoxColumn Header="نشط" Binding="{Binding Enabled}" Width="*"/></DataGrid.Columns>
       </DataGrid>
       <WrapPanel><Button Content="استيراد قائمة JSON" Click="ImportSites_Click"/><Button Content="تصدير قائمة JSON" Click="ExportSites_Click"/><Button Content="تفريغ الحقول" Click="ClearSite_Click"/></WrapPanel>
@@ -53,11 +78,38 @@
     </StackPanel></Border>
      </TabItem>
     </TabControl>
-    <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="03  /  استثناءات خدمات الشبكة" FontSize="19" FontWeight="Bold"/><WrapPanel Margin="0,5"><CheckBox x:Name="DhcpCheck" Content="السماح بـ DHCP IPv4 (تجديد عنوان الجهاز)"/><CheckBox x:Name="DnsCheck" Content="السماح بخدمة DNS (TCP/UDP 53)"/></WrapPanel><TextBlock Text="لأقوى عزل استخدم IP ثابتًا وعنوان السيرفر الرقمي دون DNS. تشغيل DNS قد يسمح باستعلامات الأسماء من تطبيقات أخرى عبر خدمة النظام." FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/></StackPanel></Border>
-    <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="04  /  التحكم بالحماية" FontSize="19" FontWeight="Bold"/><TextBlock Text="تنبيه: يؤثر العزل أيضًا على الشبكة المحلية والطباعة الشبكية والإدارة عن بُعد. نفّذ العملية من الجهاز مباشرة." Foreground="#9B4A22" TextWrapping="Wrap" Margin="0,6"/><WrapPanel><Button x:Name="ApplyButton" Content="تفعيل / تحديث الحماية" Style="{StaticResource Primary}" Click="Apply_Click"/><Button x:Name="RestoreButton" Content="استعادة الوضع الأصلي" Click="Restore_Click" Background="#FBE8E9" Foreground="#9C2933"/><Button x:Name="ExportButton" Content="حفظ نسخة WFW خارجية" Click="Export_Click"/><Button Content="فتح سجل العمليات" Click="OpenLog_Click"/></WrapPanel></StackPanel></Border>
-    <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="نتائج آخر فحص" FontSize="16" FontWeight="SemiBold"/><TextBox x:Name="DetailBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="85" FlowDirection="LeftToRight" Margin="0,8,0,0" FontFamily="Consolas" FontSize="12"/></StackPanel></Border>
+    <Border Style="{StaticResource Card}">
+     <StackPanel>
+      <TextBlock Text="خدمات الشبكة" FontSize="17" FontWeight="Bold"/>
+      <UniformGrid Columns="2" Margin="0,8,0,0">
+       <Border Background="#EFF8F7" CornerRadius="8" Padding="12,4,12,10" Margin="0,0,6,0">
+        <StackPanel>
+         <CheckBox x:Name="DhcpCheck" IsChecked="True" Content="تجديد عنوان الجهاز (DHCP IPv4)" FontWeight="SemiBold"/>
+         <TextBlock Text="اتركه مفعّلًا لو الجهاز يحصل على عنوانه تلقائيًا من الراوتر." Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="13"/>
+        </StackPanel>
+       </Border>
+       <Border Background="#EFF8F7" CornerRadius="8" Padding="12,4,12,10" Margin="6,0,0,0">
+        <StackPanel>
+         <CheckBox x:Name="DnsCheck" IsChecked="True" Content="تحويل أسماء المواقع إلى عناوين (DNS)" FontWeight="SemiBold"/>
+         <TextBlock Text="تحتاجه فلترة المواقع. قد تستخدمه تطبيقات أخرى للاستعلام عن الأسماء عبر المنفذ 53." Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="13"/>
+        </StackPanel>
+       </Border>
+      </UniformGrid>
+     </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+     <Expander x:Name="ScanDetails" Header="تفاصيل آخر فحص" FontWeight="SemiBold">
+      <TextBox x:Name="DetailBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="85" FlowDirection="LeftToRight" Margin="0,8,0,0" FontFamily="Consolas" FontSize="12"/>
+     </Expander>
+    </Border>
    </StackPanel>
   </ScrollViewer>
-  <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,9"><DockPanel><TextBlock DockPanel.Dock="Left" Text="Windows Defender Firewall • VB.NET / WPF" Foreground="{StaticResource Muted}" FlowDirection="LeftToRight" FontSize="11"/><StackPanel Orientation="Horizontal"><ProgressBar x:Name="BusyBar" IsIndeterminate="True" Width="110" Height="5" Visibility="Collapsed" Margin="0,0,10,0"/><TextBlock x:Name="FooterText" Text="جاهز" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+  <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,8">
+   <StackPanel IsEnabled="{Binding IsEnabled, ElementName=MainPanel}">
+    <TextBlock Text="قد يقطع العزل الاتصال عن بُعد والطباعة الشبكية. طبّق الحماية من الجهاز مباشرة." Foreground="#924119" TextWrapping="Wrap" Margin="4,0,4,4"/>
+    <WrapPanel><Button x:Name="ApplyButton" Content="تفعيل / تحديث الحماية" Style="{StaticResource Primary}" Click="Apply_Click"/><Button x:Name="RestoreButton" Content="استعادة الوضع الأصلي" Click="Restore_Click" Background="#FBE8E9" Foreground="#9C2933"/><Button x:Name="ExportButton" Content="حفظ نسخة WFW خارجية" Click="Export_Click"/><Button Content="فتح سجل العمليات" Click="OpenLog_Click"/></WrapPanel>
+   </StackPanel>
+  </Border>
+  <Border Grid.Row="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,9"><DockPanel><TextBlock DockPanel.Dock="Left" Text="Windows Defender Firewall" Foreground="{StaticResource Muted}" FlowDirection="LeftToRight" FontSize="11"/><StackPanel Orientation="Horizontal"><ProgressBar x:Name="BusyBar" IsIndeterminate="True" Width="110" Height="5" Visibility="Collapsed" Margin="0,0,10,0"/><TextBlock x:Name="FooterText" Text="جاهز" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
  </Grid>
 </Window>

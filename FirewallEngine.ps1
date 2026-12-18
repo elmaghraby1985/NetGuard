@@ -1,4 +1,4 @@
-﻿# NetGuard V1.0.7 - Windows PowerShell 5.1 / local firewall and browser policy.
+﻿# NetGuard V1.0.8 - Windows PowerShell 5.1 / local firewall and browser policy.
 param([Parameter(Mandatory=$true)][ValidateSet('Status','Apply','Restore','Export','DiscoverApps')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'

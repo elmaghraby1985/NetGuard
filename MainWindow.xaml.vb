@@ -19,6 +19,7 @@ Partial Public Class MainWindow
     Private ReadOnly Rules As New ObservableCollection(Of AppRule)
     Private ReadOnly Sites As New ObservableCollection(Of WebsiteRule)
     Private Busy As Boolean
+    Private PreferredDns As Boolean = True
     Private SelectedApp As AppRule
     Private LastResult As EngineResult
     Private StatusKnown As Boolean
@@ -26,6 +27,8 @@ Partial Public Class MainWindow
 
     Public Sub New()
         InitializeComponent()
+        AddHandler WebsiteModeCheck.Checked, AddressOf WebsiteModeChanged
+        AddHandler WebsiteModeCheck.Unchecked, AddressOf WebsiteModeChanged
         RulesGrid.ItemsSource = Rules
         SitesGrid.ItemsSource = Sites
         ChromeCheck.IsChecked = BrowserInstalled("Google\Chrome\Application\chrome.exe")
@@ -36,6 +39,13 @@ Partial Public Class MainWindow
         RestoreButton.IsEnabled = False
         ApplyButton.IsEnabled = False
         ExportButton.IsEnabled = False
+    End Sub
+
+    Private Sub WebsiteModeChanged(sender As Object, e As RoutedEventArgs)
+        Dim filtering = WebsiteModeCheck.IsChecked.GetValueOrDefault()
+        If filtering Then PreferredDns = DnsCheck.IsChecked.GetValueOrDefault()
+        DnsCheck.IsChecked = filtering OrElse PreferredDns
+        DnsCheck.IsEnabled = Not filtering
     End Sub
 
     Private Async Sub Window_Loaded(sender As Object, e As RoutedEventArgs)
@@ -78,7 +88,8 @@ Partial Public Class MainWindow
         EdgeCheck.IsChecked = If(cfg.WebsiteMode, cfg.Edge, BrowserInstalled("Microsoft\Edge\Application\msedge.exe"))
         ClearSiteEditor()
         DhcpCheck.IsChecked = cfg.AllowDhcp
-        DnsCheck.IsChecked = cfg.AllowDns
+        PreferredDns = cfg.AllowDns
+        DnsCheck.IsChecked = cfg.AllowDns OrElse cfg.WebsiteMode
         ClearEditor()
     End Sub
 
@@ -122,8 +133,8 @@ Partial Public Class MainWindow
                     Rules.Clear()
                     Sites.Clear()
                     WebsiteModeCheck.IsChecked = False
-                    DhcpCheck.IsChecked = False
-                    DnsCheck.IsChecked = False
+                    DhcpCheck.IsChecked = True
+                    DnsCheck.IsChecked = True
                     ChromeCheck.IsChecked = BrowserInstalled("Google\Chrome\Application\chrome.exe")
                     EdgeCheck.IsChecked = BrowserInstalled("Microsoft\Edge\Application\msedge.exe")
                     ClearEditor()
@@ -153,6 +164,7 @@ Partial Public Class MainWindow
                     StatusKnown = False
                 End Try
             End If
+            ScanDetails.IsExpanded = True
             DetailBox.Text = errorText & Environment.NewLine & DetailBox.Text
             MessageBox.Show(Me, errorText, "تعذر إكمال العملية", MessageBoxButton.OK, MessageBoxImage.Error)
         End If

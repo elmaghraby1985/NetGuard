@@ -37,7 +37,7 @@ jobs:
       - name: Upload NetGuard ZIP
         uses: actions/upload-artifact@v6
         with:
-          name: NetGuard-Windows-x64-Test
+          name: NetGuard-1.0.8-Windows-x64
           path: ./publish/
           if-no-files-found: error
           retention-days: 30
